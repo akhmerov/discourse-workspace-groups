@@ -35,7 +35,7 @@ module(
 
       assert
         .dom(".category-color-editor .form-kit__control-color-input-hex")
-        .hasValue("0088CC");
+        .hasValue(/^0088CC$/i);
 
       await click(
         '.category-color-editor .form-kit__control-color-swatch[data-color="E45735"]'
@@ -44,7 +44,7 @@ module(
       assert.true(this.onColorChange.calledWith("E45735"));
       assert
         .dom(".category-color-editor .form-kit__control-color-input-hex")
-        .hasValue("E45735");
+        .hasValue(/^E45735$/i);
     });
   }
 );

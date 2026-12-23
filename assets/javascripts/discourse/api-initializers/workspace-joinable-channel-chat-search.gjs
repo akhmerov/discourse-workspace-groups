@@ -74,9 +74,7 @@ export default apiInitializer((api) => {
   if (
     !currentUser ||
     !siteSettings?.discourse_workspace_groups_enabled ||
-    !hasRegistration(api.container, "service:chat") ||
-    !hasRegistration(api.container, "component:chat/message-creator/search") ||
-    !hasRegistration(api.container, "component:chat/message-creator/list")
+    !hasRegistration(api.container, "service:chat")
   ) {
     return;
   }

@@ -211,13 +211,16 @@ RSpec.describe "Workspace sidebar unread indicators" do
       visit("/about")
       origin = page.evaluate_script("location.origin")
 
-      page.driver.with_playwright_page do |pw_page|
-        pw_page.route(
-          %r{/workspace-groups/workspaces/\d+/chat-tracking},
-          ->(route, _request) do
+      browser_page_method =
+        page.driver.respond_to?(:with_browser_page) ? :with_browser_page : :with_playwright_page
+      pattern = %r{/workspace-groups/workspaces/\d+/chat-tracking}
+      page.driver.public_send(browser_page_method) do |browser|
+        browser.route(
+          pattern,
+          ->(route, request) do
             if holding
               holding = false
-              held << route
+              held << [route, request.url]
             else
               route.continue
             end
@@ -226,11 +229,14 @@ RSpec.describe "Workspace sidebar unread indicators" do
       end
 
       # Capybara's visit waits for pending requests, which would never settle here.
-      page.driver.with_playwright_page { |pw_page| pw_page.goto("#{origin}#{category.url}") }
+      page.driver.public_send(browser_page_method) do |browser|
+        browser.evaluate("() => { location.href = #{("#{origin}#{category.url}").to_json}; }")
+      end
 
-      route = held.pop(timeout: 10)
+      route, request_url = held.pop(timeout: 10)
       expect(route).to be_present
-      stale_response = route.fetch
+      stale_response =
+        browser_page_method == :with_browser_page ? route.fetch(url: request_url) : route.fetch
       read_elsewhere(late, message)
 
       # Capybara waits for pending requests, so check the page directly while
@@ -242,15 +248,19 @@ RSpec.describe "Workspace sidebar unread indicators" do
           return !!channel && channel.tracking.unreadCount === 0;
         }
       JS
-      page.driver.with_playwright_page do |pw_page|
+      page.driver.public_send(browser_page_method) do |browser|
         deadline = 10.seconds.from_now
-        sleep 0.2 until pw_page.evaluate(read_applied) || Time.zone.now > deadline
+        sleep 0.2 until browser.evaluate(read_applied) || Time.zone.now > deadline
       end
 
       route.fulfill(response: stale_response)
       sleep 1
 
       expect(row("Zz late room")).to have_no_css(".chat-channel-unread-indicator")
+    ensure
+      if pattern
+        page.driver.public_send(browser_page_method) { |browser| browser.unroute(pattern) }
+      end
     end
   end
 end

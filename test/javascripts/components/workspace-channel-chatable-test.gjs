@@ -3,7 +3,7 @@ import { module, test } from "qunit";
 import sinon from "sinon";
 import Category from "discourse/models/category";
 import { setupRenderingTest } from "discourse/tests/helpers/component-test";
-import ChatFabricators from "discourse/plugins/chat/discourse/lib/fabricators";
+import ChatChannel from "discourse/plugins/chat/discourse/models/chat-channel";
 import WorkspaceChannelChatable from "discourse/plugins/discourse-workspace-groups/discourse/components/workspace-channel-chatable";
 
 module(
@@ -15,12 +15,14 @@ module(
       sinon.restore();
     });
 
-    function itemFor(owner, chatable) {
+    function itemFor(chatable) {
       return {
         identifier: "c-1",
         type: "channel",
         enabled: true,
-        model: new ChatFabricators(owner).channel({
+        model: ChatChannel.create({
+          id: 1,
+          chatable_type: "Category",
           chatable: Category.create({
             id: 12,
             name: "Delft",
@@ -35,7 +37,7 @@ module(
       sinon
         .stub(Category, "findById")
         .callsFake((id) => (id === 5 ? { id: 5, name: "Quantum team" } : null));
-      this.item = itemFor(this.owner, {
+      this.item = itemFor({
         workspace_kind: "channel",
         workspace_parent_category_id: 5,
         workspace_visibility: "public",
@@ -53,7 +55,7 @@ module(
     });
 
     test("leaves other channels as core renders them", async function (assert) {
-      this.item = itemFor(this.owner, {});
+      this.item = itemFor({});
 
       await render(<template><WorkspaceChannelChatable @item={{this.item}} /></template>);
 

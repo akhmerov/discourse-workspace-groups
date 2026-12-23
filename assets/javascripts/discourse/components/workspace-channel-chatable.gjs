@@ -1,7 +1,7 @@
 import Component from "@glimmer/component";
 import Category from "discourse/models/category";
 import dConcatClass from "discourse/ui-kit/helpers/d-concat-class";
-import CoreChannelChatable from "discourse/plugins/chat/discourse/components/chat/message-creator/channel" with {
+import ChannelTitle from "discourse/plugins/chat/discourse/components/channel-title" with {
   discourseImport: "optional",
 };
 
@@ -36,6 +36,17 @@ export default class WorkspaceChannelChatable extends Component {
     );
   }
 
+  get indicator() {
+    const { tracking, model, unread_thread_count: unreadThreads } = this.args.item;
+    const unread = tracking?.unreadCount > 0;
+    const urgent =
+      tracking?.mentionCount > 0 || tracking?.watchedThreadsUnreadCount > 0;
+    return {
+      unread: unread || urgent || unreadThreads > 0,
+      urgent: urgent || (model.isDirectMessageChannel && unread),
+    };
+  }
+
   <template>
     <div
       class={{dConcatClass
@@ -43,7 +54,16 @@ export default class WorkspaceChannelChatable extends Component {
         (if this.isPublicTeamChannel "workspace-channel-chatable--public")
       }}
     >
-      <CoreChannelChatable @item={{@item}} />
+      <div
+        class="chat-message-creator__chatable -category-channel"
+        data-disabled={{not @item.enabled}}
+      >
+        <ChannelTitle
+          @channel={{@item.model}}
+          @isUnread={{this.indicator.unread}}
+          @isUrgent={{this.indicator.urgent}}
+        />
+      </div>
 
       {{#if this.teamName}}
         <span class="workspace-channel-chatable__team">{{this.teamName}}</span>
